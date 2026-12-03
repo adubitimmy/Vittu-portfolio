@@ -13,6 +13,7 @@ const list = document.querySelector('.walk-list-works');
 const counter = document.querySelector('.walk-counter');
 const title = document.querySelector('.walk-artwork-title');
 const details = document.querySelector('.walk-details');
+const tooltip = document.querySelector('.walk-art-tooltip');
 const steps = [...document.querySelectorAll('[data-step]')];
 const dialog = document.querySelector('.walk-dialog');
 const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -21,12 +22,19 @@ const stationLength = 440;
 const halfWidth = 244;
 const ceiling = -230;
 const floor = 152;
+const lighting = ['90 157 255', '159 111 248', '90 157 255', '184 239 113'];
+const chairPositions = new Map([[6, 'right'], [17, 'left']]);
 let active = -1;
 let requestedStop = null;
 let renderedSection = -1;
 let frame = 0;
 let lens = 1;
 let pixelsPerStop = 1;
+let tourTop = 0;
+let stageWidth = 0;
+let progress = 0;
+let targetProgress = 0;
+let lastFrame = 0;
 
 function makeElement(className) {
   const element = document.createElement('div');
@@ -76,7 +84,7 @@ function makeWall(start, end, className = 'walk-wall') {
   const dx = end.x - start.x;
   const dz = end.z - start.z;
   const angle = Math.atan2(-dz, dx);
-  wall.style.width = `${Math.hypot(dx, dz) + 0.5}px`;
+  wall.style.width = `${Math.hypot(dx, dz)}px`;
   wall.style.setProperty('--wall-height', `${floor - ceiling}px`);
   wall.style.setProperty('--wall-shade', 0.035 + Math.abs(Math.cos(angle)) * 0.115);
   position(wall, start.x, ceiling, start.z, `rotateY(${angle}rad)`);
@@ -94,6 +102,7 @@ function makeImage() {
 }
 
 function showDetails(index) {
+  hideTooltip();
   const artwork = slots[index];
   const image = dialog.querySelector('.walk-dialog-image');
   image.alt = artwork.image ? artwork.title : '';
@@ -130,8 +139,67 @@ function makePainting(index) {
   painting.dataset.aspect = artwork.aspectRatio ?? 'portrait';
   painting.dataset.label = artwork.image ? '' : `Position ${index + 1}`;
   painting.setAttribute('aria-label', `Position ${index + 1}: ${artwork.title}`);
+  if (artwork.image) {
+    painting.addEventListener('pointermove', event => {
+      if (event.pointerType === 'touch' || Math.abs(targetProgress - progress) > 0.015) return;
+      if (tooltip.hidden || tooltip.textContent !== artwork.title) {
+        tooltip.textContent = artwork.title;
+        tooltip.hidden = false;
+      }
+      const { clientX, clientY } = event;
+      const alignRight = clientX > stageWidth / 2;
+      tooltip.style.left = `${clientX + (alignRight ? -15 : 15)}px`;
+      tooltip.style.top = `${clientY + (clientY > 80 ? -14 : 20)}px`;
+      tooltip.style.transform = `translate(${alignRight ? '-100%' : '0'}, ${clientY > 80 ? '-100%' : '0'})`;
+    });
+    painting.addEventListener('pointerleave', hideTooltip);
+  }
   painting.addEventListener('click', () => showDetails(index));
   return painting;
+}
+
+function hideTooltip() {
+  tooltip.hidden = true;
+}
+
+function makeChair(station, side) {
+  const center = path(station);
+  const edge = crossSection(station)[side];
+  const chair = document.createElement('button');
+  chair.className = 'walk-chair';
+  chair.type = 'button';
+  chair.tabIndex = -1;
+  chair.setAttribute('aria-label', 'Flip chair');
+  chair.setAttribute('aria-pressed', 'false');
+  chair.title = 'Flip chair';
+  position(
+    chair,
+    center.x + (edge.x - center.x) * 0.76,
+    floor - 112,
+    center.z + (edge.z - center.z) * 0.76,
+    `rotateY(${Math.atan(center.slope) + (side === 'right' ? -0.8 : 0.8)}rad) translateX(-48px)`
+  );
+
+  const model = makeElement('walk-chair-model');
+  const parts = [
+    ['seat', 20, 61, 25, 'rotateX(-90deg)'],
+    ['back', 20, 10, -26],
+    ['leg', 25, 64, -22],
+    ['leg', 70, 64, -22],
+    ['leg', 25, 64, 22],
+    ['leg', 70, 64, 22],
+  ];
+  for (const [part, x, y, z, rotation] of parts) {
+    const piece = makeElement(`walk-chair-${part}`);
+    position(piece, x, y, z, rotation);
+    model.append(piece);
+  }
+  chair.append(model);
+  chair.addEventListener('click', () => {
+    const flipped = chair.classList.toggle('is-flipped');
+    chair.setAttribute('aria-pressed', String(flipped));
+  });
+  return chair;
 }
 
 function makeSegment(start, end, index) {
@@ -139,6 +207,8 @@ function makeSegment(start, end, index) {
   const far = crossSection(end);
   const corners = [near.left, near.right, far.right, far.left];
   const group = makeElement('walk-segment');
+  const lightingIndex = Math.floor(Math.max(index, 0) / 4) % lighting.length;
+  group.style.setProperty('--light-rgb', lighting[lightingIndex]);
   const left = makeWall(near.left, far.left);
   const right = makeWall(far.right, near.right);
   const light = makeElement('walk-light');
@@ -151,10 +221,13 @@ function makeSegment(start, end, index) {
     painting = makePainting(index);
     (index % 2 ? right : left).append(painting);
   }
+  const side = chairPositions.get(index);
+  const chair = side ? makeChair((start + end) / 2, side) : null;
+  if (chair) group.append(chair);
   if (index === slotCount - 1) group.append(makeWall(far.left, far.right, 'walk-end-wall'));
   if (index < 0) group.append(makeWall(near.right, near.left, 'walk-end-wall'));
   world.append(group);
-  return { group, painting };
+  return { group, painting, chair };
 }
 
 const entrance = makeSegment(-0.8, 0.45, -1).group;
@@ -212,38 +285,63 @@ function setActive(index) {
   }
 }
 
-function readScroll() {
-  frame = 0;
-  if (!page.classList.contains('walk-immersive')) return;
-  const progress = Math.min(slotCount - 1, Math.max(0, -tour.getBoundingClientRect().top / pixelsPerStop));
+function drawScene() {
   const camera = path(progress);
-  const ahead = path(progress + 0.55);
-  const lookTowardArtwork = -0.14 * Math.cos(progress * Math.PI);
-  const yaw = Math.atan2(ahead.x - camera.x, camera.z - ahead.z) + lookTowardArtwork;
+  const yaw = Math.atan(camera.slope);
   world.style.transform = `translateZ(${lens}px) rotateY(${yaw}rad) translate3d(${-camera.x}px, 0, ${-camera.z}px)`;
 
   const index = Math.floor(progress);
   if (index !== renderedSection) {
     renderedSection = index;
     entrance.hidden = index > 1;
-    segments.forEach(({ group, painting }, station) => {
+    segments.forEach(({ group, painting, chair }, station) => {
       const distance = station - index;
       group.hidden = distance < -2 || distance > 7;
+      if (chair) chair.tabIndex = distance >= 0 && distance <= 1 ? 0 : -1;
       if (distance >= -1 && distance <= 2) {
         loadPainting(painting, slots[station], distance === 0 ? 'high' : 'low');
       }
     });
   }
   setActive(Math.round(progress));
+}
+
+function animate(timestamp) {
+  const elapsed = lastFrame ? Math.min(timestamp - lastFrame, 50) : 1000 / 60;
+  lastFrame = timestamp;
+  const remaining = targetProgress - progress;
+  if (Math.abs(remaining) * pixelsPerStop < 0.35) {
+    progress = targetProgress;
+    frame = 0;
+    lastFrame = 0;
+  } else {
+    progress += remaining * (1 - Math.exp(-elapsed / 62));
+    frame = requestAnimationFrame(animate);
+  }
+  drawScene();
   if (requestedStop !== null && Math.abs(progress - requestedStop) < 0.02) requestedStop = null;
 }
 
+function scrollProgress() {
+  return Math.min(slotCount - 1, Math.max(0, (window.scrollY - tourTop) / pixelsPerStop));
+}
+
+function onScroll() {
+  if (!page.classList.contains('walk-immersive')) return;
+  targetProgress = scrollProgress();
+  hideTooltip();
+  if (!frame && targetProgress !== progress) frame = requestAnimationFrame(animate);
+}
+
 function measure() {
-  const oldProgress = active < 0 ? 0 : Math.max(0, -tour.getBoundingClientRect().top / pixelsPerStop);
   const canWalk = !motion.matches && CSS.supports('transform-style', 'preserve-3d') && CSS.supports('clip-path', 'polygon(0 0, 1px 0, 0 1px)');
   const wasWalking = page.classList.contains('walk-immersive');
   page.classList.toggle('walk-immersive', canWalk);
   if (!canWalk) {
+    if (frame) cancelAnimationFrame(frame);
+    frame = 0;
+    lastFrame = 0;
+    requestedStop = null;
     populateList();
     if (wasWalking) window.scrollTo(0, 0);
     return;
@@ -251,24 +349,28 @@ function measure() {
 
   const height = document.documentElement.clientHeight;
   const width = tour.clientWidth;
-  const oldPixelsPerStop = pixelsPerStop;
-  lens = Math.min(width * 0.55, height * 0.68);
-  pixelsPerStop = Math.max(230, Math.round(height * 0.48));
+  const oldTargetProgress = targetProgress;
+  const widthChanged = stageWidth !== width;
+  stageWidth = width;
+  lens = Math.min(width * 0.49, height * 0.65);
+  if (!wasWalking || widthChanged) pixelsPerStop = Math.max(230, Math.round(height * 0.48));
   tour.style.setProperty('--walk-height', `${height}px`);
   tour.style.setProperty('--walk-lens', `${lens}px`);
   tour.style.setProperty('--walk-distance', `${pixelsPerStop * (slotCount - 1)}px`);
   tour.style.setProperty('--walk-header-height', `${header.offsetHeight + 8}px`);
-  if (wasWalking && oldPixelsPerStop !== pixelsPerStop) {
-    window.scrollTo(0, oldProgress * pixelsPerStop);
+  tourTop = window.scrollY + tour.getBoundingClientRect().top;
+  if (wasWalking && widthChanged) {
+    window.scrollTo({ top: tourTop + oldTargetProgress * pixelsPerStop, behavior: 'instant' });
   } else if (!wasWalking && active >= 0) {
     window.scrollTo(0, 0);
   }
-  readScroll();
+  targetProgress = scrollProgress();
+  if (!wasWalking) progress = targetProgress;
+  drawScene();
+  if (!frame && targetProgress !== progress) frame = requestAnimationFrame(animate);
 }
 
-window.addEventListener('scroll', () => {
-  if (!frame) frame = requestAnimationFrame(readScroll);
-}, { passive: true });
+window.addEventListener('scroll', onScroll, { passive: true });
 window.addEventListener('resize', measure);
 window.addEventListener('wheel', () => { requestedStop = null; }, { passive: true });
 window.addEventListener('touchstart', () => { requestedStop = null; }, { passive: true });
@@ -281,8 +383,7 @@ for (const button of steps) {
     const destination = (requestedStop ?? active) + Number(button.dataset.step);
     if (!slots[destination]) return;
     requestedStop = destination;
-    const top = window.scrollY + tour.getBoundingClientRect().top;
-    window.scrollTo({ top: top + destination * pixelsPerStop, behavior: 'smooth' });
+    window.scrollTo({ top: tourTop + destination * pixelsPerStop, behavior: 'instant' });
   });
 }
 
