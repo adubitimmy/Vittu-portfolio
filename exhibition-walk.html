@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Exhibition Walk | Samuel Vittu</title>
+  <meta name="description" content="A scroll-through exhibition of three works from Samuel Vittu’s virtual gallery.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/header.css">
+  <link rel="stylesheet" href="/gallery-modes.css">
+  <link rel="stylesheet" href="/exhibition-walk.css">
+  <script type="module" src="/header.js"></script>
+</head>
+<body class="walk-page">
+  <header class="gallery-header"></header>
+  <div id="gallery-full-menu" class="fullscreen-menu"></div>
+
+  <main>
+    <div class="walk-heading">
+      <nav class="gallery-modes" aria-label="Gallery view">
+        <a href="/">Flat Gallery</a>
+        <a href="/exhibition-walk.html" aria-current="page">Exhibition Walk</a>
+      </nav>
+      <a class="walk-link" href="/works.html">View all works</a>
+    </div>
+
+    <section class="walk-tour" aria-labelledby="walk-title">
+      <div class="walk-sticky">
+        <div class="walk-stage" aria-hidden="true">
+          <div class="walk-world"></div>
+        </div>
+        <div class="walk-stage-heading">
+          <h1 id="walk-title">Exhibition Walk</h1>
+          <p>Scroll to move through the gallery.</p>
+        </div>
+        <div class="walk-caption">
+          <div class="walk-caption-text" aria-live="polite">
+            <span class="walk-counter"></span>
+            <h2 class="walk-artwork-title"></h2>
+          </div>
+          <button class="walk-action walk-details" type="button">View painting</button>
+          <nav class="walk-steps" aria-label="Exhibition stops">
+            <button class="walk-action" type="button" data-step="-1">Previous</button>
+            <button class="walk-action" type="button" data-step="1">Next</button>
+          </nav>
+        </div>
+      </div>
+    </section>
+
+    <section class="walk-list" aria-labelledby="walk-list-title">
+      <h1 id="walk-list-title">Exhibition Walk</h1>
+      <div class="walk-list-works"></div>
+      <noscript><p>Enable JavaScript to take the walk.</p></noscript>
+    </section>
+
+    <footer class="walk-footer">
+      <h2>Explore the collection</h2>
+      <a class="walk-action" href="/works.html">View all works</a>
+    </footer>
+  </main>
+
+  <dialog class="walk-dialog" aria-labelledby="walk-dialog-title">
+    <div class="walk-dialog-inner">
+      <button class="walk-action walk-close" type="button" autofocus>Close</button>
+      <img class="walk-dialog-image" alt="">
+      <div class="walk-dialog-text">
+        <h2 id="walk-dialog-title"></h2>
+        <dl>
+          <div><dt>Year</dt><dd data-field="year"></dd></div>
+          <div><dt>Medium</dt><dd data-field="medium"></dd></div>
+          <div><dt>Dimensions</dt><dd data-field="dimensions"></dd></div>
+          <div><dt>Exhibition</dt><dd data-field="exhibition"></dd></div>
+        </dl>
+        <p class="walk-description"></p>
+      </div>
+    </div>
+  </dialog>
+
+  <script type="module" src="/exhibition-walk.js"></script>
+</body>
+</html>
