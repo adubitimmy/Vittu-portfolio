@@ -1,0 +1,345 @@
+.walk-page {
+  --walk-ink: #26211d;
+  --walk-paper: #f8f7f4;
+  --walk-padding: clamp(1rem, 5vw, 4rem);
+  margin: 0;
+  background: var(--walk-paper);
+  color: var(--walk-ink);
+  font-family: var(--font-body);
+}
+
+.walk-page *,
+.walk-page *::before,
+.walk-page *::after {
+  box-sizing: border-box;
+}
+
+.walk-page main {
+  padding-top: 80px;
+}
+
+.walk-heading {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem 1.25rem;
+  padding: 0.7rem var(--walk-padding);
+  background: var(--walk-paper);
+  border-bottom: 1px solid #dfd9cd;
+}
+
+.walk-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-underline-offset: 0.25rem;
+}
+
+.walk-tour {
+  display: none;
+}
+
+.walk-immersive .walk-tour {
+  display: block;
+  height: calc(var(--walk-stage-height) + var(--walk-scroll-distance));
+}
+
+.walk-immersive .walk-list {
+  display: none;
+}
+
+.walk-sticky {
+  position: sticky;
+  top: var(--walk-bar-height);
+  height: var(--walk-stage-height);
+  isolation: isolate;
+}
+
+.walk-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  perspective: var(--walk-perspective);
+  perspective-origin: 50% 46%;
+  background: linear-gradient(#bfb5a6, #dfd5c5 54%, #987e66);
+}
+
+.walk-world,
+.walk-room {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+
+.walk-room[hidden] {
+  display: none;
+}
+
+.walk-room {
+  transform: translate3d(var(--room-x), 0, var(--room-z));
+}
+
+.walk-wall,
+.walk-floor,
+.walk-return {
+  position: absolute;
+  opacity: var(--room-visibility);
+}
+
+.walk-wall {
+  display: grid;
+  place-items: center;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  top: 0;
+  bottom: 21%;
+  left: 12%;
+  width: 76%;
+  padding: max(4rem, 11vh) 6% 5%;
+  background: radial-gradient(ellipse at 50% 24%, #fff9e9, #e9decc 56%, #cbbba6);
+  box-shadow: inset 0 -3px #a6927d;
+}
+
+.walk-wall img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+  filter: drop-shadow(0.55rem 0.75rem 0.65rem #32241955);
+}
+
+.walk-floor {
+  top: 79%;
+  left: 12%;
+  width: 76%;
+  height: var(--walk-floor-depth);
+  transform-origin: top center;
+  transform: rotateX(90deg);
+  background: repeating-linear-gradient(90deg, #8f7963 0 1px, #a78f76 1px 11%, #a18a71 11% 22%);
+}
+
+.walk-return {
+  top: 0;
+  bottom: 21%;
+  left: 88%;
+  width: var(--walk-floor-depth);
+  transform-origin: left center;
+  transform: rotateY(-90deg);
+  background: linear-gradient(90deg, #b7a892, #847261);
+}
+
+.walk-room-left .walk-return {
+  right: 88%;
+  left: auto;
+  transform-origin: right center;
+  transform: rotateY(90deg);
+}
+
+.walk-stage-heading,
+.walk-caption {
+  position: absolute;
+  right: var(--walk-padding);
+  left: var(--walk-padding);
+}
+
+.walk-stage-heading {
+  top: clamp(0.65rem, 3vh, 1.6rem);
+  width: fit-content;
+  max-width: calc(100% - 2 * var(--walk-padding));
+  padding: 0.75rem 1rem;
+  background: var(--walk-paper);
+  border-radius: 0.5rem;
+}
+
+.walk-stage-heading h1,
+.walk-list h1,
+.walk-footer h2,
+.walk-caption h2,
+.walk-dialog h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+.walk-stage-heading h1 {
+  font-size: clamp(1.2rem, 3vw, 1.75rem);
+}
+
+.walk-stage-heading p {
+  margin: 0.3rem 0 0;
+  font-size: 0.875rem;
+}
+
+.walk-caption {
+  bottom: clamp(0.65rem, 3vh, 1.6rem);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55rem 0.8rem;
+  padding: 0.75rem;
+  background: var(--walk-paper);
+  border-radius: 0.5rem;
+}
+
+.walk-caption-text {
+  flex: 1 1 12rem;
+}
+
+.walk-counter {
+  display: block;
+  margin-bottom: 0.2rem;
+  color: #66594e;
+  font-size: 0.875rem;
+}
+
+.walk-caption h2 {
+  font-size: clamp(1.1rem, 3vw, 1.65rem);
+}
+
+.walk-steps {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.walk-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid #b6a99b;
+  border-radius: 0.35rem;
+  background: var(--walk-paper);
+  color: var(--walk-ink);
+  font: 600 0.875rem/1.25 var(--font-body);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.walk-action:hover {
+  background: #eee7dc;
+}
+
+.walk-details {
+  border-color: var(--walk-ink);
+  background: var(--walk-ink);
+  color: white;
+}
+
+.walk-details:hover {
+  background: #483d33;
+}
+
+.walk-action[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.walk-list,
+.walk-footer {
+  padding: clamp(2rem, 8vw, 6rem) var(--walk-padding);
+}
+
+.walk-list-works {
+  display: grid;
+  gap: 3rem;
+  max-width: 55rem;
+  margin: 2rem auto 0;
+}
+
+.walk-list-works article img {
+  display: block;
+  width: 100%;
+  max-height: 70svh;
+  object-fit: contain;
+  background: #ebe7df;
+}
+
+.walk-list-works article h2 {
+  margin: 0.75rem 0;
+  font: 500 1.4rem var(--font-display);
+}
+
+.walk-footer {
+  border-top: 1px solid #dfd9cd;
+}
+
+.walk-footer .walk-action {
+  margin-top: 1rem;
+}
+
+.walk-dialog {
+  width: min(64rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
+  padding: 0;
+  border: 0;
+  border-radius: 0.75rem;
+  background: var(--walk-paper);
+  color: var(--walk-ink);
+}
+
+.walk-dialog::backdrop {
+  background: #211b17aa;
+}
+
+.walk-dialog-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 1.5rem;
+  padding: 1.25rem;
+}
+
+.walk-close {
+  grid-column: 1 / -1;
+  justify-self: end;
+}
+
+.walk-dialog-image {
+  width: 100%;
+  max-height: 68svh;
+  object-fit: contain;
+}
+
+.walk-dialog dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.walk-dialog dt {
+  font-weight: 600;
+}
+
+.walk-dialog dd {
+  margin: 0.25rem 0 0;
+}
+
+.walk-description {
+  line-height: 1.6;
+}
+
+@media (max-width: 40rem) {
+  .walk-dialog-inner {
+    grid-template-columns: 1fr;
+  }
+
+  .walk-dialog-image {
+    max-height: 55svh;
+  }
+
+  .walk-caption-text {
+    flex-basis: 100%;
+  }
+
+  .walk-wall {
+    padding: 4.75rem 4% 5%;
+  }
+}

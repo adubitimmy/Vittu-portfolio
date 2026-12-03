@@ -5,6 +5,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Determine active state based on page URL path
   const isHome = currentPath === '/' || currentPath === '/index.html' || currentPath.endsWith('/');
   const isClassic = currentPath.includes('/classic.html');
+  const isWalk = currentPath.endsWith('/exhibition-walk.html');
   const isWorks = currentPath.includes('/works.html');
 
   // Dynamic header highlight button destination
@@ -34,6 +35,7 @@ document.addEventListener('DOMContentLoaded', () => {
     <button class="close-menu-btn" id="close-gallery-menu">&times;</button>
     <nav class="menu-nav">
       <a href="/" class="menu-link ${isHome ? 'active' : ''}">Virtual Gallery</a>
+      <a href="/exhibition-walk.html" class="menu-link ${isWalk ? 'active' : ''}">Exhibition Walk</a>
       <a href="/classic.html" class="menu-link ${isClassic ? 'active' : ''}">Interactive Studio</a>
       <a href="/works.html" class="menu-link ${isWorks ? 'active' : ''}">Exhibitions</a>
       <a href="#" class="menu-link">Biography</a>
