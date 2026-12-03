@@ -18,7 +18,6 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 function makeImage(artwork) {
   const image = new Image();
-  image.src = '/' + artwork.image;
   image.alt = artwork.title;
   image.decoding = 'async';
   return image;
@@ -43,6 +42,8 @@ const rooms = featured.map((artwork, index) => {
   const heading = document.createElement('h2');
   heading.textContent = artwork.title;
   const image = makeImage(artwork);
+  image.loading = 'lazy';
+  image.src = '/' + artwork.image;
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'walk-action';
@@ -56,14 +57,15 @@ const rooms = featured.map((artwork, index) => {
   room.className = index % 2 ? 'walk-room walk-room-left' : 'walk-room';
   const wall = document.createElement('div');
   wall.className = 'walk-wall';
-  wall.append(image.cloneNode());
+  const wallImage = makeImage(artwork);
+  wall.append(wallImage);
   const floor = document.createElement('div');
   floor.className = 'walk-floor';
   const side = document.createElement('div');
   side.className = 'walk-return';
   room.append(side, floor, wall);
   world.append(room);
-  return room;
+  return { room, wallImage, artwork };
 });
 
 let active = -1;
@@ -98,7 +100,10 @@ function trackScroll() {
   const cameraX = direction * alcoveOffset * (1 - 2 * eased);
   const depthPerStop = perspective * 0.88;
 
-  rooms.forEach((room, index) => {
+  rooms.forEach(({ room, wallImage, artwork }, index) => {
+    if (!wallImage.getAttribute('src') && progress >= index - 0.85) {
+      wallImage.src = '/' + artwork.image;
+    }
     const depth = (progress - index) * depthPerStop;
     room.hidden = depth >= perspective * 0.68;
     if (room.hidden) return;
